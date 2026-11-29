@@ -3674,11 +3674,6 @@ static void send_keycode(unsigned short key, int press)
 
 	if (core_type == CORE_TYPE_8BIT)
 	{
-		if (is_groovy())
-		{
-			groovy_send_keyboard(key, press);
-		}
-		
 		uint32_t code = get_ps2_code(key);
 		if (code == NONE) return;				
 

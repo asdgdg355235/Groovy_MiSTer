@@ -238,3 +238,45 @@ then unplug a pad while it holds a trigger. Check `ABS_Z`, `ABS_RZ`,
   `Library/MiSTerCastLib/groovymister.cpp` in `BindInputs` and `PollInputs`
   uses a one-byte request and accepts 9- and 17-byte controller snapshots.
   [Windows source](https://github.com/iequalshane/MiSTerCast/blob/b7493f91312e1521cb62e4982561505abfc5b4c1/Library/MiSTerCastLib/groovymister.cpp)
+
+## PS/2 forwarding to MiSTerCast Linux
+
+Groovy sends 37-byte keyboard snapshots or 41-byte keyboard & mouse snapshots
+on the existing input endpoint. The four mouse bytes contain the three button
+bits, the PS/2 signs and overflow flags, X, Y & a signed wheel byte. Keyboard
+changes and keepalives send the held mouse buttons with zero relative movement.
+Two mouse events can carry identical relative values. The sender assigns each
+its own order value.
+
+The existing five-byte `GMTR\x01` registration also opts into the corrected
+PS/2 marker at bitmap bit 255 and a snapshot after 120 idle blits. One-byte
+clients retain the original 2700-blit interval and the same 37/41-byte layouts.
+The sender assigns input orders when it sends, based on the DDR frame in the
+packet. An incoming blit no longer resets the order while the old DDR frame is
+still in use.
+
+The Groovy input path tracks keys held on separate evdev sources. It releases
+a lost source's keys, releases tracked mouse buttons and neutralizes the lost
+controller slot. Inotify changes make MiSTer reopen all input devices. The
+sender clears the old inputs before that rescan, and still-held keys or buttons
+can require another press. Layout-defined left/right modifiers, keypad keys
+and mute/volume fit in the SDL bitmap. SDL IDs above 255 remain outside it.
+
+Enable **PS2: Keyboard** or **Keyboard & Mouse** in the Groovy OSD before
+streaming. Rebuild the HPS binary using the source overlay instructions on
+this page. The HPS update uses the existing Groovy FPGA core.
+Upgrade the HPS binary before enabling relative mouse forwarding in MiSTerCast.
+The existing prebuilt binaries don't contain this change.
+
+### Reference basis
+
+- `psakhis/Groovy_MiSTer` `109908c9`, `hps_linux/src/support/groovy/groovy.cpp`
+  (`groovy_send_ps2`, `sendACK`, `setBlit`) and `api/groovymister.h`
+  (`fpgaPS2Inputs`) define the PS/2 snapshot protocol.
+- `psakhis/Groovy_MiSTer` `109908c9`, `hps_linux/src/user_io.cpp`
+  (`user_io_mouse`) defines the button bits, Y polarity, overflow and wheel.
+  `hps_linux/src/input.cpp` (`input_test`, `input_cb`) supplies evdev dispatch,
+  OSD behavior and device-loss handling.
+- `iequalshane/MiSTerCast` `b7493f9`,
+  `Library/MiSTerCastLib/groovymister.cpp` (`PollInputs`, `setFpgaPS2Inputs`)
+  confirms compatibility with the existing lengths and field offsets.

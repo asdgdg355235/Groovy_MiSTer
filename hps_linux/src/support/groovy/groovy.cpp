@@ -123,6 +123,8 @@ static constexpr auto SERVER_TYPE_OPT = "[59]";
 #define LOG_TIMER 25
 #define LOGO_TIMER 16
 #define KEEP_ALIVE_FRAMES 45 * 60
+// Opted-in PS/2 clients use a two-second keepalive at 60 blits/s.
+static constexpr unsigned PS2_KEEP_ALIVE_FRAMES = 120;
 
 static struct timespec logTS, logTS_ant, blitStart, blitStop;
 static int doVerbose = 0;
@@ -211,6 +213,7 @@ typedef struct {
    //joystick
    uint32_t  PoC_joystick_keep_alive;
    uint8_t   PoC_joystick_order;
+   uint32_t  PoC_joystick_last_frame;
    uint32_t  PoC_joystick_map1;
    uint32_t  PoC_joystick_map2;
 
@@ -227,11 +230,7 @@ typedef struct {
    //ps2
    uint32_t  PoC_ps2_keep_alive;
    uint8_t   PoC_ps2_order;
-   uint8_t   PoC_ps2_keyboard_keys[ARRAY_BIT_SIZE(NUM_SCANCODES)]; //32 bytes
-   uint8_t   PoC_ps2_mouse;
-   uint8_t   PoC_ps2_mouse_x;
-   uint8_t   PoC_ps2_mouse_y;
-   uint8_t   PoC_ps2_mouse_z;
+   uint32_t  PoC_ps2_last_frame;
 
 } PoC_type;
 
@@ -344,6 +343,14 @@ static uint8_t doARMClock = 0;
 static uint8_t isConnected = 0;
 static uint8_t isConnectedInputs = 0;
 static bool triggerExtension = false;
+// Snapshot state belongs to the physical inputs and survives a stream restart.
+static uint8_t ps2Keys[ARRAY_BIT_SIZE(NUM_SCANCODES)]{};
+static uint32_t ps2KeySources[NUM_SCANCODES]{};
+static uint8_t ps2MouseButtons = 0;
+static unsigned ps2_keep_alive_frames()
+{
+	return triggerExtension ? PS2_KEEP_ALIVE_FRAMES : KEEP_ALIVE_FRAMES;
+}
 static int16_t triggerPositions[2][2] = {{-1, -1}, {-1, -1}};
 
 static bool groovy_trigger_registration(const char *data, int length)
@@ -897,7 +904,12 @@ static void groovy_send_joysticks()
 	sendbufPtr[1] = poc->PoC_frame_ddr >> 8;
 	sendbufPtr[2] = poc->PoC_frame_ddr >> 16;
 	sendbufPtr[3] = poc->PoC_frame_ddr >> 24;
-	sendbufPtr[4] = poc->PoC_joystick_order;
+	if (poc->PoC_joystick_last_frame != poc->PoC_frame_ddr)
+	{
+		poc->PoC_joystick_last_frame = poc->PoC_frame_ddr;
+		poc->PoC_joystick_order = 0;
+	}
+	sendbufPtr[4] = ++poc->PoC_joystick_order;
 	sendbufPtr[5] = poc->PoC_joystick_map1 & 0xff;
 	sendbufPtr[6] = poc->PoC_joystick_map1 >> 8;
 	sendbufPtr[7] = poc->PoC_joystick_map2 & 0xff;
@@ -979,7 +991,7 @@ static void groovy_send_joysticks()
 
 }
 
-static void groovy_send_ps2()
+static void groovy_send_ps2(uint8_t status = 0x08, uint8_t x = 0, uint8_t y = 0, uint8_t wheel = 0)
 {
 	char* sendbufPtr = (doXDPServer) ? (char*) &sendbufInputs[42] : (char*) &sendbufInputs[0];
 	int len = 37;
@@ -987,14 +999,24 @@ static void groovy_send_ps2()
 	sendbufPtr[1] = poc->PoC_frame_ddr >> 8;
 	sendbufPtr[2] = poc->PoC_frame_ddr >> 16;
 	sendbufPtr[3] = poc->PoC_frame_ddr >> 24;
-	sendbufPtr[4] = poc->PoC_ps2_order;
-	memcpy(&sendbufPtr[5], &poc->PoC_ps2_keyboard_keys, 32);
+	// The sequence frame is the DDR frame carried in the header. An incoming
+	// blit can reset its own counters before that DDR frame has advanced.
+	if (poc->PoC_ps2_last_frame != poc->PoC_frame_ddr)
+	{
+		poc->PoC_ps2_last_frame = poc->PoC_frame_ddr;
+		poc->PoC_ps2_order = 0;
+	}
+	sendbufPtr[4] = ++poc->PoC_ps2_order;
+	memcpy(&sendbufPtr[5], ps2Keys, sizeof(ps2Keys));
+	// SDL scancode 255 is unused. GMTR v1 clients use it to detect the
+	// one-shot mouse semantics and shorter PS/2 keepalive interval.
+	if (triggerExtension) sendbufPtr[36] |= 0x80;
 	if (doPs2Inputs == 2)
 	{
-		sendbufPtr[37] = poc->PoC_ps2_mouse;
-		sendbufPtr[38] = poc->PoC_ps2_mouse_x;
-		sendbufPtr[39] = poc->PoC_ps2_mouse_y;
-		sendbufPtr[40] = poc->PoC_ps2_mouse_z;
+		sendbufPtr[37] = status | ps2MouseButtons;
+		sendbufPtr[38] = x;
+		sendbufPtr[39] = y;
+		sendbufPtr[40] = wheel;
 		len += 4;
 	}
 	poc->PoC_ps2_keep_alive = 0;
@@ -1157,7 +1179,7 @@ static void sendACK(uint32_t udp_frame, uint16_t udp_vsync)
 		groovy_send_joysticks();
 	}
 
-	if (poc->PoC_ps2_keep_alive >= KEEP_ALIVE_FRAMES)
+	if (poc->PoC_ps2_keep_alive >= ps2_keep_alive_frames())
 	{
 		LOG(2, "[KBD_ACK][%s]\n", "KEEP_ALIVE");
 		groovy_send_ps2();
@@ -1220,6 +1242,9 @@ static void setInit(uint8_t compression, uint8_t audio_rate, uint8_t audio_chan,
   		} 		
   	}
 
+	// Prime the first completed blit with current keyboard and mouse buttons.
+	if (isConnectedInputs && doPs2Inputs) poc->PoC_ps2_keep_alive = ps2_keep_alive_frames() - 1;
+
 	do
 	{
 		groovy_FPGA_status(0);
@@ -1260,9 +1285,6 @@ static void setBlit(uint32_t udp_frame, uint8_t udp_field, uint32_t udp_lz4_size
 		poc->PoC_field_lz4 = 0;
 	}
 	
-	poc->PoC_joystick_order = 0;
-	poc->PoC_ps2_order = 0;
-
 	if (isConnectedInputs && doJoyInputs)
 	{
 		poc->PoC_joystick_keep_alive++;
@@ -2574,7 +2596,6 @@ void groovy_poll()
 
 void groovy_send_joystick(unsigned char joystick, uint32_t map)
 {
-	poc->PoC_joystick_order++;
 	if (joystick == 0)
 	{
 		poc->PoC_joystick_map1 = map;
@@ -2597,7 +2618,6 @@ void groovy_send_joystick(unsigned char joystick, uint32_t map)
 
 void groovy_send_analog(unsigned char joystick, unsigned char analog, char valueX, char valueY)
 {
-	poc->PoC_joystick_order++;
 	if (joystick == 0)
 	{
 		if (analog == 0)
@@ -2645,60 +2665,80 @@ void groovy_set_triggers(unsigned joystick, int16_t left, int16_t right)
 	values[1] = right;
 	if (poc && isConnectedInputs && doJoyInputs == 2 && triggerExtension)
 	{
-		++poc->PoC_joystick_order;
 		groovy_send_joysticks();
 	}
 }
 
-void groovy_send_keyboard(uint16_t key, int press)
+void groovy_send_keyboard(unsigned source, uint16_t key, int press)
 {
-	poc->PoC_ps2_order++;
-	int index = key2sdl[key];
-	int bit = 1 & (poc->PoC_ps2_keyboard_keys[index / 8] >> (index % 8));
-	if (bit)
-	{
-		if (!press)
-		{
-			poc->PoC_ps2_keyboard_keys[index / 8] ^= 1 << (index % 8);
-		}
-	}
-	else
-	{
-		if (press)
-		{
-			poc->PoC_ps2_keyboard_keys[index / 8] ^= 1 << (index % 8);
-		}
-	}
+	if (source >= 32 || key >= sizeof(key2sdl) / sizeof(key2sdl[0])) return;
+	const int index = key2sdl[key];
+	if (index <= 0 || index >= NUM_SCANCODES) return;
+	auto &sources = ps2KeySources[index];
+	const bool wasHeld = sources != 0;
+	const uint32_t sourceBit = uint32_t(1) << source;
+	if (press) sources |= sourceBit;
+	else sources &= ~sourceBit;
+	if (wasHeld == (sources != 0)) return;
+	ps2Keys[index / 8] ^= 1u << (index % 8);
 
-	if (isConnectedInputs && doPs2Inputs)
+	if (isConnectedInputs && doPs2Inputs) groovy_send_ps2();
+	LOG(2, "[KBD][key=%d sdl=%d (%d->%d)]\n", key, index, wasHeld, press);
+}
+
+void groovy_release_keyboard(unsigned source)
+{
+	if (source >= 32) return;
+	const uint32_t mask = uint32_t(1) << source;
+	bool changed = false;
+	for (unsigned i = 1; i < NUM_SCANCODES; ++i)
 	{
-		groovy_send_ps2();
-		LOG(2, "[KBD_ACK][key=%d sdl=%d (%d->%d)]\n", key, index, bit, press);
+		auto &sources = ps2KeySources[i];
+		if (!(sources & mask)) continue;
+		sources &= ~mask;
+		if (!sources)
+		{
+			ps2Keys[i / 8] &= ~(1u << (i % 8));
+			changed = true;
+		}
+	}
+	if (changed && isConnectedInputs && doPs2Inputs) groovy_send_ps2();
+}
+
+void groovy_reset_ps2()
+{
+	memset(ps2KeySources, 0, sizeof(ps2KeySources));
+	memset(ps2Keys, 0, sizeof(ps2Keys));
+	ps2MouseButtons = 0;
+	if (isConnectedInputs && doPs2Inputs) groovy_send_ps2();
+}
+
+void groovy_reset_controller(unsigned slot)
+{
+	if (slot >= 2) return;
+	triggerPositions[slot][0] = triggerPositions[slot][1] = -1;
+	if (!isConnectedInputs || !doJoyInputs) return;
+	if (slot == 0)
+	{
+		poc->PoC_joystick_map1 = 0;
+		poc->PoC_joystick_l_analog_X1 = poc->PoC_joystick_l_analog_Y1 = 0;
+		poc->PoC_joystick_r_analog_X1 = poc->PoC_joystick_r_analog_Y1 = 0;
 	}
 	else
 	{
-		LOG(2, "[KBD][key=%d sdl=%d (%d->%d)]\n", key, index, bit, press);
+		poc->PoC_joystick_map2 = 0;
+		poc->PoC_joystick_l_analog_X2 = poc->PoC_joystick_l_analog_Y2 = 0;
+		poc->PoC_joystick_r_analog_X2 = poc->PoC_joystick_r_analog_Y2 = 0;
 	}
+	groovy_send_joysticks();
 }
 
 void groovy_send_mouse(unsigned char ps2, unsigned char x, unsigned char y, unsigned char z)
 {
-	bitByte bits;
-	bits.byte = ps2;
-	poc->PoC_ps2_order++;
-	poc->PoC_ps2_mouse = ps2;
-	poc->PoC_ps2_mouse_x = x;
-	poc->PoC_ps2_mouse_y = y;
-	poc->PoC_ps2_mouse_z = z;
-	if (isConnectedInputs && doPs2Inputs == 2)
-	{
-		groovy_send_ps2();
-		LOG(2, "[MIC_ACK][yo=%d,xo=%d,ys=%d,xs=%d,1=%d,bm=%d,br=%d,bl=%d][x=%d,y=%d,z=%d]\n", bits.u.bit7, bits.u.bit6, bits.u.bit5, bits.u.bit4, bits.u.bit3, bits.u.bit2, bits.u.bit1, bits.u.bit0, x , y , z);
-	}
-	else
-	{
-		LOG(2, "[MIC][yo=%d,xo=%d,ys=%d,xs=%d,1=%d,bm=%d,br=%d,bl=%d][x=%d,y=%d,z=%d]\n", bits.u.bit7, bits.u.bit6, bits.u.bit5, bits.u.bit4, bits.u.bit3, bits.u.bit2, bits.u.bit1, bits.u.bit0, x , y , z);
-	}
+	ps2MouseButtons = ps2 & 7;
+	if (poc && isConnectedInputs && doPs2Inputs == 2)
+		groovy_send_ps2(ps2 & 0xf8, x, y, z);
+	LOG(2, "[MOUSE][status=%02x x=%u y=%u z=%u]\n", ps2, x, y, z);
 }
 
 void groovy_user_io_file_gmc(const char* name)

@@ -1720,6 +1720,8 @@ static uint32_t crtgun_timeout[NUMDEV] = {};
 
 static unsigned char mouse_btn = 0; //emulated mouse
 static unsigned char mice_btn = 0;
+static unsigned char groovyMouseButtons[NUMDEV]{};
+static_assert(NUMDEV <= 32, "Groovy keyboard source mask width");
 static int mouse_req = 0;
 static int mouse_x = 0;
 static int mouse_y = 0;
@@ -2677,7 +2679,18 @@ static void input_cb(struct input_event *ev, struct input_absinfo *absinfo, int 
 			{
 				int mask = 1 << (ev->code - BTN_MOUSE);
 				if (input[dev].ds_mouse_emu && mask == 1) mask = 2;
-				mice_btn = (ev->value) ? (mice_btn | mask) : (mice_btn & ~mask);
+				if (is_groovy())
+				{
+					auto &buttons = groovyMouseButtons[sub_dev];
+					if (ev->value) buttons |= mask;
+					else buttons &= ~mask;
+					mice_btn = 0;
+					for (auto held : groovyMouseButtons) mice_btn |= held;
+				}
+				else
+				{
+					mice_btn = (ev->value) ? (mice_btn | mask) : (mice_btn & ~mask);
+				}
 				mouse_btn_req();
 			}
 			return;
@@ -3600,6 +3613,8 @@ static void input_cb(struct input_event *ev, struct input_absinfo *absinfo, int 
 				}
 
 				if (ev->code == KEY_HOMEPAGE) ev->code = KEY_MENU;
+				if (is_groovy() && (!user_io_osd_is_visible() || !ev->value))
+					groovy_send_keyboard(sub_dev, ev->code, ev->value);
 				user_io_kbd(ev->code, ev->value);
 				return;
 			}
@@ -5187,8 +5202,21 @@ int input_test(int getchar)
 
 			if ((pool[NUMDEV].revents & POLLIN) && check_devs())
 			{
-				reset_groovy_triggers(1);
-				reset_groovy_triggers(2);
+				if (is_groovy())
+				{
+					// Enumeration can reuse every source index. Release the previous
+					// input state before reopening the devices.
+					groovy_reset_ps2();
+					memset(groovyMouseButtons, 0, sizeof(groovyMouseButtons));
+					mouse_btn = mice_btn = 0;
+					mouse_req = mouse_x = mouse_y = mouse_w = 0;
+					mouse_emu_x = mouse_emu_y = 0;
+					for (unsigned slot = 0; slot < 2; ++slot)
+					{
+						joy[slot] = autofire[slot] = 0;
+						groovy_reset_controller(slot);
+					}
+				}
 				printf("Close all devices.\n");
 				for (int i = 0; i < NUMDEV; i++) if (pool[i].fd >= 0)
 				{
@@ -5207,7 +5235,20 @@ int input_test(int getchar)
 				if (pool[i].fd >= 0 && (pool[i].revents & (POLLERR | POLLHUP | POLLNVAL)) && is_groovy())
 				{
 					const int dev = input[i].bind >= 0 ? input[i].bind : i;
-					clear_groovy_device_triggers(dev);
+					groovy_release_keyboard(i);
+					if (groovyMouseButtons[i])
+					{
+						groovyMouseButtons[i] = 0;
+						mice_btn = 0;
+						for (auto held : groovyMouseButtons) mice_btn |= held;
+						groovy_send_mouse(0x08 | ((mouse_btn | mice_btn) & 7), 0, 0, 0);
+					}
+					const auto player = input[dev].num;
+					if (player == 1 || player == 2)
+					{
+						joy[player - 1] = autofire[player - 1] = 0;
+						groovy_reset_controller(player - 1);
+					}
 					close(pool[i].fd);
 					pool[i].fd = -1;
 					continue;
@@ -5939,6 +5980,7 @@ int input_poll(int getchar)
 	const bool suppressInput = !grabbed || user_io_osd_is_visible();
 	if (suppressInput && !inputSuppressed)
 	{
+		if (is_groovy()) groovy_reset_ps2();
 		reset_groovy_triggers(1, false);
 		reset_groovy_triggers(2, false);
 		for (auto &dev : input) memset(dev.trigger_keys, 0, sizeof(dev.trigger_keys));

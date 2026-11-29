@@ -49,7 +49,11 @@ def main():
         code += function('hps_linux/src/user_io.cpp', 'int substrcpy(')
         for signature in ('static bool groovy_trigger_registration(',
                           'static bool groovy_register_udp_inputs()',
-                          'static void groovy_send_joysticks()', 'void groovy_send_joystick(',
+                          'static void groovy_send_joysticks()', 'static unsigned ps2_keep_alive_frames()',
+                          'static void groovy_send_ps2(', 'void groovy_send_keyboard(',
+                          'void groovy_release_keyboard(', 'void groovy_reset_ps2(',
+                          'void groovy_reset_controller(', 'void groovy_send_mouse(',
+                          'void groovy_send_joystick(',
                           'void groovy_send_analog(', 'void groovy_set_triggers('):
             code += function('hps_linux/src/support/groovy/groovy.cpp', signature)
         (tmp / 'production_functions.h').write_text(code)
@@ -57,7 +61,8 @@ def main():
                  '-ffunction-sections', '-fdata-sections',
                  '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
                  '-I' + str(ROOT / 'hps_linux/src'), '-I' + str(framework),
-                 '-I' + str(framework / 'lib/libchdr/include'), '-I' + str(tmp)]
+                 '-I' + str(framework / 'lib/libchdr/include'),
+                 '-I' + str(framework / 'lib/miniz'), '-I' + str(tmp)]
         executable = tmp / 'controller-test'
         subprocess.run(['g++', *flags, str(ROOT / 'tests/controller_input_test.cpp'),
                         '-Wl,--gc-sections', '-o', str(executable)], check=True)
@@ -96,7 +101,7 @@ def main():
 
         # Compile the complete changed units, including menu code excluded from
         # the host harness. Match ARM's default unsigned-char ABI.
-        for unit in ('input.cpp', 'menu.cpp', 'joymapping.cpp', 'gamecontroller_db.cpp'):
+        for unit in ('input.cpp', 'menu.cpp', 'joymapping.cpp', 'gamecontroller_db.cpp', 'user_io.cpp', 'support/groovy/groovy.cpp'):
             subprocess.run(['g++', *flags, '-I' + str(framework / 'lib/bluetooth'),
                             '-fsyntax-only', str(ROOT / 'hps_linux/src' / unit)], check=True)
         print('PASS: full changed HPS translation units compile (host syntax check)')

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <vector>
 #include <string>
@@ -7,6 +8,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <cstdarg>
+#include "../hps_linux/src/support/groovy/utils.h"
 #undef AF_MAX
 #include "../hps_linux/src/input.cpp"
 #include "../hps_linux/src/joymapping.cpp"
@@ -28,11 +30,17 @@ static sockaddr_in clientaddrInputs;
 static socklen_t clilen = sizeof(clientaddrInputs);
 static uint8_t sendbufInputs[128];
 static bool triggerExtension;
+static int doPs2Inputs = 2;
+static constexpr unsigned PS2_KEEP_ALIVE_FRAMES = 120;
+static constexpr unsigned KEEP_ALIVE_FRAMES = 2700;
+static uint8_t ps2Keys[ARRAY_BIT_SIZE(NUM_SCANCODES)]{}, ps2MouseButtons{};
+static uint32_t ps2KeySources[NUM_SCANCODES]{};
 static int16_t triggerPositions[2][2] = {{-1, -1}, {-1, -1}};
 static std::map<std::pair<int, unsigned>, input_absinfo> fixtureAxes;
 struct TestPoc {
     uint32_t PoC_frame_ddr = 12, PoC_joystick_keep_alive = 0;
-    uint8_t PoC_joystick_order = 0;
+    uint8_t PoC_joystick_order = 0, PoC_ps2_order = 0;
+    uint32_t PoC_joystick_last_frame = 0, PoC_ps2_last_frame = 0, PoC_ps2_keep_alive = 0;
     uint32_t PoC_joystick_map1 = 0, PoC_joystick_map2 = 0;
     char PoC_joystick_l_analog_X1 = 0, PoC_joystick_l_analog_Y1 = 0;
     char PoC_joystick_r_analog_X1 = 0, PoC_joystick_r_analog_Y1 = 0;
@@ -227,7 +235,9 @@ static void trigger_tests()
     assert(ntohs(clientaddrInputs.sin_port) == registrationPort);
     assert(!groovy_register_udp_inputs() && triggerExtension);
     groovy_send_joysticks();
-    assert(std::equal(legacy.begin(), legacy.end(), packet.begin()));
+    assert(std::equal(legacy.begin(), legacy.begin() + 4, packet.begin()));
+    assert(packet[4] == legacy[4] + 1);
+    assert(std::equal(legacy.begin() + 5, legacy.end(), packet.begin() + 5));
     values(51, 0, 0, 0);
     axisEvent(0, ABS_RUDDER, 400);
     axisEvent(1, ABS_GAS, 700);
@@ -280,6 +290,65 @@ static void trigger_tests()
     groovy_send_joysticks();
     assert(packet.size() == 17);
     puts("PASS: trigger calibration, polarity, both slots, digital fallback, reset, registration and packet lengths");
+}
+
+static void ps2_tests()
+{
+    triggerExtension = true;
+    assert(ps2_keep_alive_frames() == 120);
+    doPs2Inputs = 2;
+    poc->PoC_frame_ddr = 50;
+    groovy_send_mouse(0x1b, 249, 251, 255);
+    assert(packet.size() == 41 && packet[0] == 50 && packet[4] == 1 && packet[36] == 0x80);
+    assert(packet[37] == 0x1b && packet[38] == 249 && packet[39] == 251 && packet[40] == 255);
+    groovy_send_keyboard(0, KEY_LEFTCTRL, 1);
+    assert(packet[4] == 2 && packet[33] == 1 && packet[37] == 0x0b);
+    assert(packet[38] == 0 && packet[39] == 0 && packet[40] == 0);
+    groovy_send_ps2(); // The same call runs for a keepalive.
+    assert(packet[4] == 3 && packet[37] == 0x0b && packet[38] == 0 && packet[39] == 0 && packet[40] == 0);
+    groovy_send_mouse(0x1b, 249, 251, 255);
+    const auto firstMotion = packet;
+    groovy_send_mouse(0x1b, 249, 251, 255);
+    assert(packet[4] == firstMotion[4] + 1 &&
+        std::equal(packet.begin() + 37, packet.end(), firstMotion.begin() + 37));
+
+    groovy_send_keyboard(1, KEY_LEFTCTRL, 1);
+    groovy_send_keyboard(1, KEY_LEFTCTRL, 2);
+    groovy_release_keyboard(0);
+    assert(packet[33] == 1 && packet[4] == 5);
+    groovy_release_keyboard(1);
+    assert(packet[33] == 0 && packet[4] == 6 && packet[38] == 0);
+    groovy_send_keyboard(0, KEY_Y, 1);
+    groovy_send_keyboard(0, KEY_Z, 1);
+    groovy_send_keyboard(0, KEY_LEFTBRACE, 1);
+    groovy_send_keyboard(0, KEY_RIGHTBRACE, 1);
+    groovy_send_keyboard(0, KEY_VOLUMEUP, 1);
+    assert((packet[8] & 0x30) == 0x30 && (packet[10] & 0x80) && (packet[11] & 1) && (packet[21] & 1));
+    groovy_send_keyboard(0, KEY_MAX, 1); // Unmapped code outside the sender table.
+
+    doPs2Inputs = 1;
+    ++poc->PoC_frame_ddr;
+    groovy_send_ps2();
+    assert(packet.size() == 37 && packet[4] == 1 && packet[36] == 0x80);
+    doPs2Inputs = 2;
+    groovy_reset_ps2();
+    assert(std::all_of(packet.begin() + 5, packet.begin() + 36, [](uint8_t byte) { return byte == 0; }));
+    assert(packet[37] == 8 && packet[38] == 0 && packet[39] == 0 && packet[40] == 0);
+
+    triggerExtension = false;
+    assert(ps2_keep_alive_frames() == 2700);
+    groovy_send_ps2();
+    assert(packet[36] == 0);
+    triggerExtension = true;
+    groovy_send_joystick(0, 0x1010);
+    groovy_send_joystick(1, 0x2020);
+    groovy_send_analog(0, 0, -32, 21);
+    groovy_set_triggers(0, 42, 51);
+    const auto previous = packet[4];
+    groovy_reset_controller(0);
+    assert(packet[4] == previous + 1 && wire_mask(0) == 0 && wire_mask(1) == 0x2020);
+    assert(packet[9] == 0 && packet[10] == 0 && packet[17] == 0 && packet[18] == 0);
+    puts("PASS: PS/2 keyboard ownership, one-shot relative motion, legacy framing and neutral controller snapshot");
 }
 
 int main(int argc, char** argv) {
@@ -395,6 +464,7 @@ int main(int argc, char** argv) {
     assert(load_system_map(0)); assert(input[0].mmap[SYS_BTN_L3] == 0x262);
     menu_core = false;
     trigger_tests();
+    ps2_tests();
     // Config parser accepts its full 28-button limit without touching system slots.
     menu_core = false; conf_buttons = "J1";
     for (int i = 0; i < 28; ++i) conf_buttons += ",B" + std::to_string(i);
