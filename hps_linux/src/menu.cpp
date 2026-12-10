@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // 2010-01-09   - support for variable number of tracks
 // 2016-06-01   - improvements to 8-bit menu
 
+#include "component_config.h"
 #include <stdlib.h>
 #include <inttypes.h>
 #include <ctype.h>
@@ -145,6 +146,7 @@ enum MENU
 	MENU_VIDEOPROC2,
 	MENU_COEFF_FILE_SELECTED,
 	MENU_GAMMA_FILE_SELECTED,
+	MENU_COMPONENT_FILE_SELECTED,
 	MENU_SMASK_FILE_SELECTED,
 	MENU_PRESET_FILE_SELECTED,
 
@@ -2834,7 +2836,7 @@ void HandleUI(void)
 
 	case MENU_VIDEOPROC1:
 		helptext_idx = 0;
-		menumask = 0x1FFF;
+		menumask = component_supported() ? 0x7FFF : 0x1FFF;
 		OsdSetTitle("Video Processing");
 		menustate = MENU_VIDEOPROC2;
 		parentstate = MENU_VIDEOPROC1;
@@ -2901,7 +2903,14 @@ void HandleUI(void)
 			MenuWrite(n++, " Reset to Defaults", menusub == 11);
 
 			MenuWrite(n++);
-			MenuWrite(n++, STD_BACK, menusub == 12);
+			if (component_supported())
+			{
+				MenuWrite(n++, component_enabled() ? " Component 3D LUT: On" : " Component 3D LUT: Off", menusub == 12);
+				const char *name = strrchr(component_path(), '/');
+				snprintf(s, sizeof(s), " %.24s", *component_path() ? (name ? name + 1 : component_path()) : "Select .mcl file");
+				MenuWrite(n++, s, menusub == 13);
+			}
+			MenuWrite(n++, STD_BACK, menusub == (component_supported() ? 14 : 12));
 
 			if (!adjvisible) break;
 			firstmenu += adjvisible;
@@ -3037,12 +3046,24 @@ void HandleUI(void)
 				}
 				break;
 
+			case 13:
+				if (component_supported()) SelectFile(*component_path() ? component_path() : "gamma", "MCL", SCANO_DIR, MENU_COMPONENT_FILE_SELECTED, parentstate);
+				break;
 			case 11:
 				video_cfg_reset();
+				if (component_supported()) component_set("", false);
 				menustate = parentstate;
 				break;
 
 			case 12:
+				if (component_supported()) {
+					menustate = parentstate;
+					if (!*component_path()) SelectFile("gamma", "MCL", SCANO_DIR, MENU_COMPONENT_FILE_SELECTED, parentstate);
+					else if (!component_set(component_path(), !component_enabled())) InfoMessage("Component LUT load failed");
+					break;
+				}
+				// fall through
+			case 14:
 				menusub = 6;
 				menustate = MENU_COMMON1;
 				break;
@@ -3587,6 +3608,11 @@ void HandleUI(void)
 			}
 			menustate = MENU_VIDEOPROC1;
 		}
+		break;
+
+	case MENU_COMPONENT_FILE_SELECTED:
+		menustate = MENU_VIDEOPROC1;
+		if (!component_set(selPath, true)) InfoMessage("Component LUT load failed");
 		break;
 
 	case MENU_GAMMA_FILE_SELECTED:

@@ -230,7 +230,9 @@ end
 
 // gp_in[31] = 0 - quick flag that FPGA is initialized (HPS reads 1 when FPGA is not in user mode)
 //                 used to avoid lockups while JTAG loading
-wire [31:0] gp_in = {1'b0, btn_user | btn[1], btn_osd | btn[0], io_dig, 8'd0, io_ver, io_ack, io_wide, io_dout | io_dout_sys};
+wire [15:0] lut_reply;
+wire lut_enabled;
+wire [31:0] gp_in = {1'b0, btn_user | btn[1], btn_osd | btn[0], io_dig, 8'd0, io_ver, io_ack, io_wide, io_dout | io_dout_sys | lut_reply};
 wire [31:0] gp_out;
 
 wire  [1:0] io_ver = 1; // 0 - obsolete. 1 - optimized HPS I/O. 2,3 - reserved for future.
@@ -1447,8 +1449,29 @@ csync csync_vga(clk_vid, vga_hs_osd, vga_vs_osd, vga_cs_osd);
 
 	wire [23:0] vga_o, vga_o_t;
 	wire vga_hs, vga_vs, vga_cs, vga_de, vga_hs_t, vga_vs_t, vga_cs_t, vga_de_t;
-	vga_out vga_out
-	(
+`ifdef MISTER_COMPONENT_LUT
+    wire lut_wr;
+    wire [4:0] lut_r, lut_g, lut_b;
+    wire [35:0] lut_word;
+    wire lut_native = ypbpr_en && !vga_fb && !vga_scaler
+`ifndef MISTER_DISABLE_YC
+                      && !yc_en
+`endif
+                      ;
+    component_upload lut_control(
+        .sys_clk(clk_sys), .vid_clk(clk_vid), .reset(reset),
+        .selected(io_uio), .strobe(io_strobe), .din(io_din), .reply(lut_reply),
+        .vs(vga_vs_osd), .eligible(lut_native), .enabled(lut_enabled),
+        .wr(lut_wr), .r(lut_r), .g(lut_g), .b(lut_b), .value(lut_word)
+    );
+    component_video vga_out (
+        .wr_clk(clk_sys), .wr(lut_wr), .wr_r(lut_r), .wr_g(lut_g),
+        .wr_b(lut_b), .wr_value(lut_word), .enable(lut_enabled),
+`else
+    assign lut_reply = 0;
+    assign lut_enabled = 0;
+    vga_out vga_out (
+`endif
 		.clk(clk_vid),
 		.ypbpr_en(ypbpr_en),
 		.hsync(vga_hs_osd),
@@ -1483,18 +1506,29 @@ csync csync_vga(clk_vid, vga_hs_osd, vga_vs_osd, vga_cs_osd);
 
 	wire vgas_en = vga_fb | vga_scaler;
 
-	wire cs1 = vgas_en ? vgas_cs : vga_cs;
-	wire de1 = vgas_en ? vgas_de : vga_de;
+    wire pin_hs, pin_vs, pin_cs, pin_de;
+    wire [5:0] pin_low;
+    wire [9:0] native_sideband = {vga_hs,vga_vs,vga_cs,vga_de,vga_o[17:16],vga_o[9:8],vga_o[1:0]};
+`ifdef MISTER_COMPONENT_LUT
+    // The upper six bits already pass through vga_pwm's output register.
+    reg [9:0] pwm_sideband;
+    always @(posedge clk_vid) pwm_sideband <= native_sideband;
+    assign {pin_hs,pin_vs,pin_cs,pin_de,pin_low} = lut_enabled ? pwm_sideband : native_sideband;
+`else
+    assign {pin_hs,pin_vs,pin_cs,pin_de,pin_low} = native_sideband;
+`endif
+	wire cs1 = vgas_en ? vgas_cs : pin_cs;
+	wire de1 = vgas_en ? vgas_de : pin_de;
 
-	assign VGA_VS = av_dis ? 1'bZ      : ((vgas_en ? (~vgas_vs ^ VS[12])                         : VGA_DISABLE ? 1'd1 : ~vga_vs) | csync_en);
-	assign VGA_HS = av_dis ? 1'bZ      :  (vgas_en ? ((csync_en ? ~vgas_cs : ~vgas_hs) ^ HS[12]) : VGA_DISABLE ? 1'd1 : (csync_en ? ~vga_cs : ~vga_hs));
+	assign VGA_VS = av_dis ? 1'bZ      : ((vgas_en ? (~vgas_vs ^ VS[12])                         : VGA_DISABLE ? 1'd1 : ~pin_vs) | csync_en);
+	assign VGA_HS = av_dis ? 1'bZ      :  (vgas_en ? ((csync_en ? ~vgas_cs : ~vgas_hs) ^ HS[12]) : VGA_DISABLE ? 1'd1 : (csync_en ? ~pin_cs : ~pin_hs));
 	assign VGA_R  = av_dis ? 6'bZZZZZZ :   vgas_en ? vgas_o[23:18]                               : VGA_DISABLE ? 6'd0 : pwm_o[17:12];
 	assign VGA_G  = av_dis ? 6'bZZZZZZ :   vgas_en ? vgas_o[15:10]                               : VGA_DISABLE ? 6'd0 : pwm_o[11:6];
 	assign VGA_B  = av_dis ? 6'bZZZZZZ :   vgas_en ? vgas_o[7:2]                                 : VGA_DISABLE ? 6'd0 : pwm_o[5:0];
 
-	wire [1:0] vga_r  = vgas_en ? vgas_o[17:16] : VGA_DISABLE ? 2'd0 : vga_o[17:16];
-	wire [1:0] vga_g  = vgas_en ? vgas_o[9:8]   : VGA_DISABLE ? 2'd0 : vga_o[9:8];
-	wire [1:0] vga_b  = vgas_en ? vgas_o[1:0]   : VGA_DISABLE ? 2'd0 : vga_o[1:0];
+	wire [1:0] vga_r  = vgas_en ? vgas_o[17:16] : VGA_DISABLE ? 2'd0 : pin_low[5:4];
+	wire [1:0] vga_g  = vgas_en ? vgas_o[9:8]   : VGA_DISABLE ? 2'd0 : pin_low[3:2];
+	wire [1:0] vga_b  = vgas_en ? vgas_o[1:0]   : VGA_DISABLE ? 2'd0 : pin_low[1:0];
 `endif
 
 reg video_sync = 0;
@@ -1726,11 +1760,20 @@ reg  [1:0] sl_r;
 wire [1:0] sl = sl_r;
 always @(posedge clk_sys) sl_r <= FB_EN ? 2'b00 : scanlines;
 
+`ifdef MISTER_DUAL_SDRAM
+assign lut_reply = 0;
+assign lut_enabled = 0;
+`endif
+
 emu emu
 (
 	.CLK_50M(FPGA_CLK2_50),
 	.RESET(reset),
-	.HPS_BUS({fb_en, sl, f1, HDMI_TX_VS, 
+	.HPS_BUS({
+`ifdef MISTER_COMPONENT_LUT
+             lut_enabled,
+`endif
+             fb_en, sl, f1, HDMI_TX_VS,
 				 clk_100m, clk_ihdmi,
 				 ce_hpix, hde_emu, hhs_fix, hvs_fix, 
 				 io_wait, clk_sys, io_fpga, io_uio, io_strobe, io_wide, io_din, io_dout}),

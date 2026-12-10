@@ -26,7 +26,11 @@ module emu
    input         RESET,
 
    //Must be passed to hps_io module
+`ifdef MISTER_COMPONENT_LUT
+   inout  [49:0] HPS_BUS,
+`else
    inout  [48:0] HPS_BUS,
+`endif
 
    //Base video clock. Usually equals to CLK_SYS.
    output        CLK_VIDEO,

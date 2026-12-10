@@ -1,3 +1,4 @@
+#include "component_config.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1422,6 +1423,7 @@ void user_io_init(const char *path, const char *xml)
 	}
 
 	video_init();
+	component_init();
 	if (strlen(cfg.font)) LoadFont(cfg.font);
 	load_volume();
 
