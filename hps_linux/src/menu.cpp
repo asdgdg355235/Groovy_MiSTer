@@ -209,6 +209,8 @@ static uint32_t menusub = 0;
 static uint32_t menusub_last = 0; //for when we allocate it dynamically and need to know last row
 static uint64_t menumask = 0; // Used to determine which rows are selectable...
 static uint32_t menu_timer = 0;
+static uint32_t component_status_timer;
+static const char *last_component_status;
 static uint32_t menu_save_timer = 0;
 static uint32_t load_addr = 0;
 static int32_t  bt_timer = 0;
@@ -2835,6 +2837,8 @@ void HandleUI(void)
 		break;
 
 	case MENU_VIDEOPROC1:
+		last_component_status = component_status();
+		component_status_timer = GetTimer(250);
 		helptext_idx = 0;
 		menumask = component_supported() ? 0x7FFF : 0x1FFF;
 		OsdSetTitle("Video Processing");
@@ -2905,11 +2909,13 @@ void HandleUI(void)
 			MenuWrite(n++);
 			if (component_supported())
 			{
-				MenuWrite(n++, component_enabled() ? " Component 3D LUT: On" : " Component 3D LUT: Off", menusub == 12);
+				snprintf(s, sizeof(s), " 3D LUT: %s", last_component_status);
+				MenuWrite(n++, s, menusub == 12);
 				const char *name = strrchr(component_path(), '/');
 				snprintf(s, sizeof(s), " %.24s", *component_path() ? (name ? name + 1 : component_path()) : "Select .mcl file");
 				MenuWrite(n++, s, menusub == 13);
 			}
+			else MenuWrite(n++, " 3D LUT: Unsupported", 0, 1);
 			MenuWrite(n++, STD_BACK, menusub == (component_supported() ? 14 : 12));
 
 			if (!adjvisible) break;
@@ -2918,6 +2924,11 @@ void HandleUI(void)
 		break;
 
 	case MENU_VIDEOPROC2:
+		if (component_supported() && CheckTimer(component_status_timer))
+		{
+			component_status_timer = GetTimer(250);
+			if (strcmp(last_component_status, component_status())) menustate = parentstate;
+		}
 		if (menu || left)
 		{
 			menusub = 6;
@@ -3059,7 +3070,7 @@ void HandleUI(void)
 				if (component_supported()) {
 					menustate = parentstate;
 					if (!*component_path()) SelectFile("gamma", "MCL", SCANO_DIR, MENU_COMPONENT_FILE_SELECTED, parentstate);
-					else if (!component_set(component_path(), !component_enabled())) InfoMessage("Component LUT load failed");
+					else if (!component_toggle()) InfoMessage("Component LUT load failed");
 					break;
 				}
 				// fall through
@@ -3612,6 +3623,7 @@ void HandleUI(void)
 
 	case MENU_COMPONENT_FILE_SELECTED:
 		menustate = MENU_VIDEOPROC1;
+		InfoMessage("Uploading component LUT");
 		if (!component_set(selPath, true)) InfoMessage("Component LUT load failed");
 		break;
 

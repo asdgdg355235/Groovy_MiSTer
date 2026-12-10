@@ -1,6 +1,6 @@
 # Groovy native component correction
 
-The `feature/component-3d-lut` branch starts at analog-triggers revision `6d7aaa9d5fa95fa9e9764ade0525f90867e70f19`. The three shared LUT modules match the Template implementation. The command numbers, byte layout, CRC, vertex order and interpolation arithmetic are defined in the [MCL3 v1 specification](https://github.com/asdgdg355235/Template_MiSTer/blob/12d966dd0dd081ef5b4052246a165313835a5a30/docs/component-lut-v1.md).
+The `feature/component-3d-lut` branch starts at analog-triggers revision `6d7aaa9d5fa95fa9e9764ade0525f90867e70f19`. This FPGA revision implements the original v1 upload interface. The command numbers, byte layout, CRC, vertex order and interpolation arithmetic are defined in the [MCL3 v1 specification](https://github.com/asdgdg355235/Template_MiSTer/blob/12d966dd0dd081ef5b4052246a165313835a5a30/docs/component-lut-v1.md).
 
 ## Signal path
 
@@ -30,8 +30,8 @@ sha256sum build-arm/MiSTer_groovy*
 
 | Executable | SHA-256 from two clean local builds |
 | --- | --- |
-| MiSTer_groovy | `ce7641bc341804712c31d0f15d975f02bb6ec9cb55e738b2f95571728c0713dd` |
-| MiSTer_groovy_XDP | `6d1f5aba71da15ab48ae38072f05b730c2150cfe1771b3568e2e910552be4549` |
+| MiSTer_groovy | `84cb9370f1f0d0153174c12486b776e612406561e2e9896c42d9a4ddee9e903e` |
+| MiSTer_groovy_XDP | `abddd6cfba5f5bab6fb299380cf9c9bb253ff6204ba27d34ef3eb5dbc47bd222` |
 
 Both files are stripped ARM EABI5 Linux executables. The matching copies are in `hps_linux/` and `hps_linux/src/`. The existing XDP kernel, BPF object and libelf runtime requirements still apply. See [the Groovy installation notes](../hps_linux/readme.txt).
 
@@ -59,3 +59,29 @@ g++ -std=c++14 -Wall -Wextra -Werror -I/tmp/component-main -Ihps_linux/src \
 ```
 
 On hardware, verify that progressive and interlaced rasters retain lock while loading and toggling. Scope the first and last active pixels and sync-on-green against a color bar pattern. Check the low-bit wiring with PWM off on an eight-bit adapter. Check analog trigger travel, keyboard/mouse forwarding, raster acknowledgements and the selected UDP/XDP mode during streaming. Measure black, gray ramps, primaries and white on the actual component input before assigning physical color accuracy to either LUT.
+
+## NES and other native component cores
+
+The ARM build still overlays psakhis/Main_MiSTer at `0272823a66cb7c601256406a2e80e8c6b2e93e13`. Generic cores are probed by capability. A STATUS high byte of 0xc3 enables the native-core extension. NES reports the actual video selection and the eligibility of the current analog route. Its 1D gamma setting continues to control ordinary RGB, HDMI, scaled and composite output. The menu reads status every 250 ms while Video Processing is open. File selection validates and sends the file synchronously. File loading and frame-boundary acknowledgement must finish before the call returns.
+
+| Video Processing status | Meaning |
+|---|---|
+| Unsupported | The core does not advertise v1 capability. |
+| No LUT | The FPGA has no complete validated table. A selected filename can still be saved. |
+| Uploading | A file is being transferred. |
+| Loaded, off | Extended hardware retains a validated table in bypass. |
+| Mode bypass | Enable is requested, but the selected analog route is ineligible. |
+| Pending | Waiting for the video domain to apply the request. |
+| Active | The extended video path reports physical selection. |
+| On (unconfirmed) | Deployed v1 hardware acknowledges enable without reporting physical selection. |
+| Load failed | File validation, transfer or acknowledgement failed. |
+
+An extended core reuses its validated RAM across menu toggles. Selecting a file again forces validation and reload, including when the pathname is unchanged. An unsupported core clears the process's selection cache. At initialization, each capable core loads its own `<core>_component.cfg`. An enabled preference causes a fresh upload. After FPGA reset, status falls back to No LUT. Enabling the selection reloads it. A failed enable saves the filename with correction disabled.
+
+Keep `main=MiSTer_groovy` (or its XDP variant) in each desired core's INI section. The default executable and settings for other cores remain available. Keep host-side ICC off for a stream you want the Groovy FPGA to correct. The UDP protocol carries no host ICC status. The NES core generates its pictures internally. No streaming or input protocol changed in this ARM update.
+
+The ARM build output is in [component-arm-build.log](component-arm-build.log). The controller mutation harness also needs the checkout's tests directory on the C++ include path when it materializes its temporary mutant translation unit.
+
+```sh
+CPLUS_INCLUDE_PATH="$(pwd)/tests" python3 tests/run_controller_tests.py /tmp/component-main --mutation-check
+```

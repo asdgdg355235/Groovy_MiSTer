@@ -1,0 +1,374 @@
+make: Entering directory '/tmp/tmp.xeHQyumZyB/src-0'
+sxmlc.c >> sxmlc.c.d
+lib/miniz/miniz.c >> lib/miniz/miniz.c.d
+lib/md5/md5.c >> lib/md5/md5.c.d
+lib/lzma/Alloc.c >> lib/lzma/Alloc.c.d
+lib/lzma/CpuArch.c >> lib/lzma/CpuArch.c.d
+lib/lzma/Delta.c >> lib/lzma/Delta.c.d
+lib/lzma/LzFind.c >> lib/lzma/LzFind.c.d
+lib/lzma/LzmaDec.c >> lib/lzma/LzmaDec.c.d
+lib/lzma/LzmaEnc.c >> lib/lzma/LzmaEnc.c.d
+lib/lzma/LzmaLib.c >> lib/lzma/LzmaLib.c.d
+lib/lzma/Sort.c >> lib/lzma/Sort.c.d
+lib/zstd/lib/common/debug.c >> lib/zstd/lib/common/debug.c.d
+lib/zstd/lib/common/entropy_common.c >> lib/zstd/lib/common/entropy_common.c.d
+lib/zstd/lib/common/error_private.c >> lib/zstd/lib/common/error_private.c.d
+lib/zstd/lib/common/fse_decompress.c >> lib/zstd/lib/common/fse_decompress.c.d
+lib/zstd/lib/common/pool.c >> lib/zstd/lib/common/pool.c.d
+lib/zstd/lib/common/threading.c >> lib/zstd/lib/common/threading.c.d
+lib/zstd/lib/common/xxhash.c >> lib/zstd/lib/common/xxhash.c.d
+lib/zstd/lib/common/zstd_common.c >> lib/zstd/lib/common/zstd_common.c.d
+lib/zstd/lib/decompress/huf_decompress.c >> lib/zstd/lib/decompress/huf_decompress.c.d
+lib/zstd/lib/decompress/zstd_ddict.c >> lib/zstd/lib/decompress/zstd_ddict.c.d
+lib/zstd/lib/decompress/zstd_decompress.c >> lib/zstd/lib/decompress/zstd_decompress.c.d
+lib/zstd/lib/decompress/zstd_decompress_block.c >> lib/zstd/lib/decompress/zstd_decompress_block.c.d
+lib/libchdr/libchdr_bitstream.c >> lib/libchdr/libchdr_bitstream.c.d
+lib/libchdr/libchdr_cdrom.c >> lib/libchdr/libchdr_cdrom.c.d
+lib/libchdr/libchdr_chd.c >> lib/libchdr/libchdr_chd.c.d
+lib/libchdr/libchdr_flac.c >> lib/libchdr/libchdr_flac.c.d
+lib/libchdr/libchdr_huffman.c >> lib/libchdr/libchdr_huffman.c.d
+lib/libco/arm.c >> lib/libco/arm.c.d
+DiskImage.cpp >> DiskImage.cpp.d
+audio.cpp >> audio.cpp.d
+battery.cpp >> battery.cpp.d
+bootcore.cpp >> bootcore.cpp.d
+brightness.cpp >> brightness.cpp.d
+cfg.cpp >> cfg.cpp.d
+charrom.cpp >> charrom.cpp.d
+cheats.cpp >> cheats.cpp.d
+component_config.cpp >> component_config.cpp.d
+component_file.cpp >> component_file.cpp.d
+file_io.cpp >> file_io.cpp.d
+fpga_io.cpp >> fpga_io.cpp.d
+gamecontroller_db.cpp >> gamecontroller_db.cpp.d
+hardware.cpp >> hardware.cpp.d
+ide.cpp >> ide.cpp.d
+ide_cdrom.cpp >> ide_cdrom.cpp.d
+input.cpp >> input.cpp.d
+joymapping.cpp >> joymapping.cpp.d
+main.cpp >> main.cpp.d
+menu.cpp >> menu.cpp.d
+offload.cpp >> offload.cpp.d
+osd.cpp >> osd.cpp.d
+profiling.cpp >> profiling.cpp.d
+recent.cpp >> recent.cpp.d
+scaler.cpp >> scaler.cpp.d
+scheduler.cpp >> scheduler.cpp.d
+shmem.cpp >> shmem.cpp.d
+smbus.cpp >> smbus.cpp.d
+spi.cpp >> spi.cpp.d
+str_util.cpp >> str_util.cpp.d
+user_io.cpp >> user_io.cpp.d
+video.cpp >> video.cpp.d
+support/arcade/buffer.cpp >> support/arcade/buffer.cpp.d
+support/arcade/mra_loader.cpp >> support/arcade/mra_loader.cpp.d
+support/archie/archie.cpp >> support/archie/archie.cpp.d
+support/c64/c64.cpp >> support/c64/c64.cpp.d
+support/chd/mister_chd.cpp >> support/chd/mister_chd.cpp.d
+support/groovy/groovy.cpp >> support/groovy/groovy.cpp.d
+support/groovy/pll.cpp >> support/groovy/pll.cpp.d
+support/groovy/utils.cpp >> support/groovy/utils.cpp.d
+support/megacd/megacd.cpp >> support/megacd/megacd.cpp.d
+support/megacd/megacdd.cpp >> support/megacd/megacdd.cpp.d
+support/minimig/minimig_boot.cpp >> support/minimig/minimig_boot.cpp.d
+support/minimig/minimig_config.cpp >> support/minimig/minimig_config.cpp.d
+support/minimig/minimig_fdd.cpp >> support/minimig/minimig_fdd.cpp.d
+support/minimig/minimig_share.cpp >> support/minimig/minimig_share.cpp.d
+support/n64/n64.cpp >> support/n64/n64.cpp.d
+support/n64/n64_joy_emu.cpp >> support/n64/n64_joy_emu.cpp.d
+support/neogeo/neogeo_loader.cpp >> support/neogeo/neogeo_loader.cpp.d
+support/neogeo/neogeocd.cpp >> support/neogeo/neogeocd.cpp.d
+support/pcecd/pcecd.cpp >> support/pcecd/pcecd.cpp.d
+support/pcecd/pcecdd.cpp >> support/pcecd/pcecdd.cpp.d
+support/pcecd/seektime.cpp >> support/pcecd/seektime.cpp.d
+support/psx/psx.cpp >> support/psx/psx.cpp.d
+support/saturn/saturn.cpp >> support/saturn/saturn.cpp.d
+support/saturn/saturncdd.cpp >> support/saturn/saturncdd.cpp.d
+support/sharpmz/sharpmz.cpp >> support/sharpmz/sharpmz.cpp.d
+support/snes/snes.cpp >> support/snes/snes.cpp.d
+support/st/st_tos.cpp >> support/st/st_tos.cpp.d
+support/uef/uef_reader.cpp >> support/uef/uef_reader.cpp.d
+support/x86/x86.cpp >> support/x86/x86.cpp.d
+support/x86/x86_share.cpp >> support/x86/x86_share.cpp.d
+sxmlc.c
+lib/miniz/miniz.c
+lib/md5/md5.c
+lib/lzma/Alloc.c
+lib/lzma/CpuArch.c
+lib/lzma/Delta.c
+lib/lzma/LzFind.c
+lib/lzma/LzmaDec.c
+lib/lzma/LzmaEnc.c
+lib/lzma/LzmaLib.c
+lib/lzma/Sort.c
+lib/zstd/lib/common/debug.c
+lib/zstd/lib/common/entropy_common.c
+lib/zstd/lib/common/error_private.c
+lib/zstd/lib/common/fse_decompress.c
+lib/zstd/lib/common/pool.c
+lib/zstd/lib/common/threading.c
+lib/zstd/lib/common/xxhash.c
+lib/zstd/lib/common/zstd_common.c
+lib/zstd/lib/decompress/huf_decompress.c
+lib/zstd/lib/decompress/zstd_ddict.c
+lib/zstd/lib/decompress/zstd_decompress.c
+lib/zstd/lib/decompress/zstd_decompress_block.c
+lib/libchdr/libchdr_bitstream.c
+lib/libchdr/libchdr_cdrom.c
+lib/libchdr/libchdr_chd.c
+lib/libchdr/libchdr_flac.c
+lib/libchdr/libchdr_huffman.c
+lib/libco/arm.c
+DiskImage.cpp
+audio.cpp
+battery.cpp
+bootcore.cpp
+brightness.cpp
+cfg.cpp
+charrom.cpp
+cheats.cpp
+component_config.cpp
+component_file.cpp
+file_io.cpp
+fpga_io.cpp
+gamecontroller_db.cpp
+hardware.cpp
+ide.cpp
+ide_cdrom.cpp
+input.cpp
+joymapping.cpp
+menu.cpp
+offload.cpp
+osd.cpp
+profiling.cpp
+recent.cpp
+scaler.cpp
+scheduler.cpp
+shmem.cpp
+smbus.cpp
+spi.cpp
+str_util.cpp
+user_io.cpp
+video.cpp
+support/arcade/buffer.cpp
+support/arcade/mra_loader.cpp
+support/archie/archie.cpp
+support/c64/c64.cpp
+support/chd/mister_chd.cpp
+support/groovy/groovy.cpp
+support/groovy/pll.cpp
+support/groovy/utils.cpp
+support/megacd/megacd.cpp
+support/megacd/megacdd.cpp
+support/minimig/minimig_boot.cpp
+support/minimig/minimig_config.cpp
+support/minimig/minimig_fdd.cpp
+support/minimig/minimig_share.cpp
+support/n64/n64.cpp
+support/n64/n64_joy_emu.cpp
+support/neogeo/neogeo_loader.cpp
+support/neogeo/neogeocd.cpp
+support/pcecd/pcecd.cpp
+support/pcecd/pcecdd.cpp
+support/pcecd/seektime.cpp
+support/psx/psx.cpp
+support/saturn/saturn.cpp
+support/saturn/saturncdd.cpp
+support/sharpmz/sharpmz.cpp
+support/snes/snes.cpp
+support/st/st_tos.cpp
+support/uef/uef_reader.cpp
+support/x86/x86.cpp
+support/x86/x86_share.cpp
+make: Circular logo.png <- logo.png.o dependency dropped.
+logo.png
+main.cpp
+MiSTer_groovy
+make: Leaving directory '/tmp/tmp.xeHQyumZyB/src-0'
+make: Entering directory '/tmp/tmp.xeHQyumZyB/src-1'
+sxmlc.c >> sxmlc.c.d
+lib/miniz/miniz.c >> lib/miniz/miniz.c.d
+lib/md5/md5.c >> lib/md5/md5.c.d
+lib/lzma/Alloc.c >> lib/lzma/Alloc.c.d
+lib/lzma/CpuArch.c >> lib/lzma/CpuArch.c.d
+lib/lzma/Delta.c >> lib/lzma/Delta.c.d
+lib/lzma/LzFind.c >> lib/lzma/LzFind.c.d
+lib/lzma/LzmaDec.c >> lib/lzma/LzmaDec.c.d
+lib/lzma/LzmaEnc.c >> lib/lzma/LzmaEnc.c.d
+lib/lzma/LzmaLib.c >> lib/lzma/LzmaLib.c.d
+lib/lzma/Sort.c >> lib/lzma/Sort.c.d
+lib/zstd/lib/common/debug.c >> lib/zstd/lib/common/debug.c.d
+lib/zstd/lib/common/entropy_common.c >> lib/zstd/lib/common/entropy_common.c.d
+lib/zstd/lib/common/error_private.c >> lib/zstd/lib/common/error_private.c.d
+lib/zstd/lib/common/fse_decompress.c >> lib/zstd/lib/common/fse_decompress.c.d
+lib/zstd/lib/common/pool.c >> lib/zstd/lib/common/pool.c.d
+lib/zstd/lib/common/threading.c >> lib/zstd/lib/common/threading.c.d
+lib/zstd/lib/common/xxhash.c >> lib/zstd/lib/common/xxhash.c.d
+lib/zstd/lib/common/zstd_common.c >> lib/zstd/lib/common/zstd_common.c.d
+lib/zstd/lib/decompress/huf_decompress.c >> lib/zstd/lib/decompress/huf_decompress.c.d
+lib/zstd/lib/decompress/zstd_ddict.c >> lib/zstd/lib/decompress/zstd_ddict.c.d
+lib/zstd/lib/decompress/zstd_decompress.c >> lib/zstd/lib/decompress/zstd_decompress.c.d
+lib/zstd/lib/decompress/zstd_decompress_block.c >> lib/zstd/lib/decompress/zstd_decompress_block.c.d
+lib/libchdr/libchdr_bitstream.c >> lib/libchdr/libchdr_bitstream.c.d
+lib/libchdr/libchdr_cdrom.c >> lib/libchdr/libchdr_cdrom.c.d
+lib/libchdr/libchdr_chd.c >> lib/libchdr/libchdr_chd.c.d
+lib/libchdr/libchdr_flac.c >> lib/libchdr/libchdr_flac.c.d
+lib/libchdr/libchdr_huffman.c >> lib/libchdr/libchdr_huffman.c.d
+lib/libco/arm.c >> lib/libco/arm.c.d
+DiskImage.cpp >> DiskImage.cpp.d
+audio.cpp >> audio.cpp.d
+battery.cpp >> battery.cpp.d
+bootcore.cpp >> bootcore.cpp.d
+brightness.cpp >> brightness.cpp.d
+cfg.cpp >> cfg.cpp.d
+charrom.cpp >> charrom.cpp.d
+cheats.cpp >> cheats.cpp.d
+component_config.cpp >> component_config.cpp.d
+component_file.cpp >> component_file.cpp.d
+file_io.cpp >> file_io.cpp.d
+fpga_io.cpp >> fpga_io.cpp.d
+gamecontroller_db.cpp >> gamecontroller_db.cpp.d
+hardware.cpp >> hardware.cpp.d
+ide.cpp >> ide.cpp.d
+ide_cdrom.cpp >> ide_cdrom.cpp.d
+input.cpp >> input.cpp.d
+joymapping.cpp >> joymapping.cpp.d
+main.cpp >> main.cpp.d
+menu.cpp >> menu.cpp.d
+offload.cpp >> offload.cpp.d
+osd.cpp >> osd.cpp.d
+profiling.cpp >> profiling.cpp.d
+recent.cpp >> recent.cpp.d
+scaler.cpp >> scaler.cpp.d
+scheduler.cpp >> scheduler.cpp.d
+shmem.cpp >> shmem.cpp.d
+smbus.cpp >> smbus.cpp.d
+spi.cpp >> spi.cpp.d
+str_util.cpp >> str_util.cpp.d
+user_io.cpp >> user_io.cpp.d
+video.cpp >> video.cpp.d
+support/arcade/buffer.cpp >> support/arcade/buffer.cpp.d
+support/arcade/mra_loader.cpp >> support/arcade/mra_loader.cpp.d
+support/archie/archie.cpp >> support/archie/archie.cpp.d
+support/c64/c64.cpp >> support/c64/c64.cpp.d
+support/chd/mister_chd.cpp >> support/chd/mister_chd.cpp.d
+support/groovy/groovy.cpp >> support/groovy/groovy.cpp.d
+support/groovy/pll.cpp >> support/groovy/pll.cpp.d
+support/groovy/utils.cpp >> support/groovy/utils.cpp.d
+support/megacd/megacd.cpp >> support/megacd/megacd.cpp.d
+support/megacd/megacdd.cpp >> support/megacd/megacdd.cpp.d
+support/minimig/minimig_boot.cpp >> support/minimig/minimig_boot.cpp.d
+support/minimig/minimig_config.cpp >> support/minimig/minimig_config.cpp.d
+support/minimig/minimig_fdd.cpp >> support/minimig/minimig_fdd.cpp.d
+support/minimig/minimig_share.cpp >> support/minimig/minimig_share.cpp.d
+support/n64/n64.cpp >> support/n64/n64.cpp.d
+support/n64/n64_joy_emu.cpp >> support/n64/n64_joy_emu.cpp.d
+support/neogeo/neogeo_loader.cpp >> support/neogeo/neogeo_loader.cpp.d
+support/neogeo/neogeocd.cpp >> support/neogeo/neogeocd.cpp.d
+support/pcecd/pcecd.cpp >> support/pcecd/pcecd.cpp.d
+support/pcecd/pcecdd.cpp >> support/pcecd/pcecdd.cpp.d
+support/pcecd/seektime.cpp >> support/pcecd/seektime.cpp.d
+support/psx/psx.cpp >> support/psx/psx.cpp.d
+support/saturn/saturn.cpp >> support/saturn/saturn.cpp.d
+support/saturn/saturncdd.cpp >> support/saturn/saturncdd.cpp.d
+support/sharpmz/sharpmz.cpp >> support/sharpmz/sharpmz.cpp.d
+support/snes/snes.cpp >> support/snes/snes.cpp.d
+support/st/st_tos.cpp >> support/st/st_tos.cpp.d
+support/uef/uef_reader.cpp >> support/uef/uef_reader.cpp.d
+support/x86/x86.cpp >> support/x86/x86.cpp.d
+support/x86/x86_share.cpp >> support/x86/x86_share.cpp.d
+sxmlc.c
+lib/miniz/miniz.c
+lib/md5/md5.c
+lib/lzma/Alloc.c
+lib/lzma/CpuArch.c
+lib/lzma/Delta.c
+lib/lzma/LzFind.c
+lib/lzma/LzmaDec.c
+lib/lzma/LzmaEnc.c
+lib/lzma/LzmaLib.c
+lib/lzma/Sort.c
+lib/zstd/lib/common/debug.c
+lib/zstd/lib/common/entropy_common.c
+lib/zstd/lib/common/error_private.c
+lib/zstd/lib/common/fse_decompress.c
+lib/zstd/lib/common/pool.c
+lib/zstd/lib/common/threading.c
+lib/zstd/lib/common/xxhash.c
+lib/zstd/lib/common/zstd_common.c
+lib/zstd/lib/decompress/huf_decompress.c
+lib/zstd/lib/decompress/zstd_ddict.c
+lib/zstd/lib/decompress/zstd_decompress.c
+lib/zstd/lib/decompress/zstd_decompress_block.c
+lib/libchdr/libchdr_bitstream.c
+lib/libchdr/libchdr_cdrom.c
+lib/libchdr/libchdr_chd.c
+lib/libchdr/libchdr_flac.c
+lib/libchdr/libchdr_huffman.c
+lib/libco/arm.c
+DiskImage.cpp
+audio.cpp
+battery.cpp
+bootcore.cpp
+brightness.cpp
+cfg.cpp
+charrom.cpp
+cheats.cpp
+component_config.cpp
+component_file.cpp
+file_io.cpp
+fpga_io.cpp
+gamecontroller_db.cpp
+hardware.cpp
+ide.cpp
+ide_cdrom.cpp
+input.cpp
+joymapping.cpp
+menu.cpp
+offload.cpp
+osd.cpp
+profiling.cpp
+recent.cpp
+scaler.cpp
+scheduler.cpp
+shmem.cpp
+smbus.cpp
+spi.cpp
+str_util.cpp
+user_io.cpp
+video.cpp
+support/arcade/buffer.cpp
+support/arcade/mra_loader.cpp
+support/archie/archie.cpp
+support/c64/c64.cpp
+support/chd/mister_chd.cpp
+support/groovy/groovy.cpp
+support/groovy/pll.cpp
+support/groovy/utils.cpp
+support/megacd/megacd.cpp
+support/megacd/megacdd.cpp
+support/minimig/minimig_boot.cpp
+support/minimig/minimig_config.cpp
+support/minimig/minimig_fdd.cpp
+support/minimig/minimig_share.cpp
+support/n64/n64.cpp
+support/n64/n64_joy_emu.cpp
+support/neogeo/neogeo_loader.cpp
+support/neogeo/neogeocd.cpp
+support/pcecd/pcecd.cpp
+support/pcecd/pcecdd.cpp
+support/pcecd/seektime.cpp
+support/psx/psx.cpp
+support/saturn/saturn.cpp
+support/saturn/saturncdd.cpp
+support/sharpmz/sharpmz.cpp
+support/snes/snes.cpp
+support/st/st_tos.cpp
+support/uef/uef_reader.cpp
+support/x86/x86.cpp
+support/x86/x86_share.cpp
+make: Circular logo.png <- logo.png.o dependency dropped.
+logo.png
+main.cpp
+MiSTer_groovy_XDP
+make: Leaving directory '/tmp/tmp.xeHQyumZyB/src-1'
